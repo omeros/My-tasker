@@ -23,6 +23,33 @@ class TaskService {
   //     }
   //   }
   // }
+  async filterTasks(filters){
+   // const  { importances, statuses, freeText} = filters
+    console.log(' TaskService, -  filterTasks() - request:', filters);
+    // const esc = freeText.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    // const re = new RegExp(esc, "i");
+    // const ans = await this.db.collection("task")
+    //   .find({
+    //     importance: { $in: importances },
+    //     statuses:   { $in: statuses },     
+    //     title:   { $regex: re },         
+    //   })
+    //   .toArray();
+    const toLowerArray = (arr) => (arr ?? []).map(s => s.trim().toLowerCase()).filter(Boolean);
+    const importances = filters.importances ?? [];
+    const statusesIn  = toLowerArray(filters.statuses);
+    const freeText    = (filters.freeText ?? "").trim();
+    const query = {};
+    if (importances?.length) query.importance = { $in: importances };
+    if (statusesIn?.length)    query.status   = { $in: statusesIn };
+    if (freeText) {
+      const esc = freeText.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); 
+      query.title = new RegExp(esc, "i");
+    }
+    const ans = await this.db.collection("task").find(query).toArray();
+    console.log('TaskService - filterTasks - Answer:===============>', ans);
+    return ans
+  }
 
   async createTask(task) {
     try {

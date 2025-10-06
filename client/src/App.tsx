@@ -1,9 +1,13 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useCallback, Fragment  } from 'react'
 import reactLogo from './assets/react.svg'
 import viteLogo from '/vite.svg'
 import './App.css'
-import serviceApiService from './services/service.api.service'
+import apiService from './services/api.service'
 import {Task} from './types/taskTypes'
+import {Filters} from './types/filters'
+import { MyTaskRender } from './cmps/MyTaskRender'
+
+
 
 function App() {
   const [count, setCount] = useState(0)
@@ -22,22 +26,55 @@ function App() {
     
     const [hiddenButtons, setHiddenButtons] = useState<Set<string>>(new Set());
     const [newTaskTitle, setNewTaskTitle] = useState('');
+    const [newTaskDescription, setNewTaskDescription] = useState('');
     const [newTaskImportance, setnewTaskImportance] = useState(1);
     const inputRef = useRef<HTMLInputElement>(null);
+    const textAreaRef = useRef<HTMLTextAreaElement>(null);
     const importancetRef = useRef<HTMLInputElement>(null);
+    const [openIds, setOpenIds] =  useState<string[]>([]);
+    
+    //FILTER:
+    const [selectedStatuses, setSelectedStatuses] = useState<string[]>([]);
+    const [selectedImportances, setSelectedImportances] = useState<number[]>([]);
+    const [selectedFreeText, setSelectedFreeText] = useState("");
+    const [debouncedFreeText, setDebouncedFreeText] = useState("");
+
+    //CONSTANTS:
+    const totalCols = taskItems.length + 1; // +1 for toggle column
+    const INITIAL: Filters = { importances: [], statuses: [], freeText: "" };
+    const importances = [1,2,3,4] 
 
     useEffect(() => {
-      // Whenever isNewTask becomes true, focus the input
-      if (newTaskTitle && inputRef.current) {
-        inputRef.current.focus();
-      }
-    }, [newTaskTitle]);
+      const t = setTimeout(() => setDebouncedFreeText(selectedFreeText), 300);
+      return () => clearTimeout(t);
+    }, [selectedFreeText]);
+
+    // useEffect(() => {
+    //   // Whenever isNewTask becomes true, focus the input
+    //   if (newTaskDescription && textAreaRef.current) {
+    //     textAreaRef.current.focus();
+    //   }
+    // }, [newTaskDescription]);
+
+    // useEffect(() => {
+    //   // Whenever isNewTask becomes true, focus the input
+    //   if (newTaskTitle && inputRef.current) {
+    //     inputRef.current.focus();
+    //   }
+    // }, [newTaskTitle]);
+    // useEffect(() => {
+    //   // Whenever isNewTask becomes true, focus the input
+    //   if (newTaskImportance && importancetRef.current) {
+    //     importancetRef.current.focus();
+    //   }
+    // }, [newTaskImportance]);
+
     useEffect(() => {
-      // Whenever isNewTask becomes true, focus the input
-      if (newTaskImportance && importancetRef.current) {
-        importancetRef.current.focus();
-      }
-    }, [newTaskImportance]);
+      if (!isNewTask) return;
+      // מיקוד ראשון לטייטל; אם תרצה, החלף ל-textAreaRef
+      inputRef.current?.focus();
+    }, [isNewTask]);
+
 
 
     // 2. Fetch data when the component first mounts
@@ -90,104 +127,91 @@ function App() {
       setnewTaskImportance(event.target.value);
     }
 
-function MyTaskRender({ tasks }: MyTaskRenderProps) {
-  return (
-    <div>
-    <table style={{ border: '2px inset #cecfd1', borderCollapse: 'collapse' }}>
-      <thead>
-        <tr style={{backgroundColor:'#5C8190'}}>
-          <th style={{ border: '1px solid black', padding: '1vw', width:'35vw',textAlign:'start'}}>Title </th>
-          <th className={'th-class'} >Importance</th>
-          <th className={'th-class'} >Status</th>
-          <th className={'th-class'} >Tries Count</th>
-          <th className={'th-class'} >Actions</th>
-        </tr>
-      </thead>
-      <tbody>
-        {isNewTask&&(<tr className={'border-class new-task-row'} >
-          <td   className='td-class'>Task title: <input className='input-first-new-task' type="text"   id="name"   value={newTaskTitle}     ref={inputRef}  onChange={handleNewTaskTitle} /> </td>
-          <td className='border-class td-class'   colSpan={3} > <span>Importance: </span> <input className='input-second-new-task' type="number" value={newTaskImportance}  ref={importancetRef}   onChange={handleNewTaskImportance}  /></td>
-          <td className='title-class border-class th-class ' ><button type='submit'  className={'blue-class'}   onClick={()=>onCreateNewTask()}  >save</button>
-          </td>
-          </tr>)}
-        {tasks.map((task) => (
-          <tr key={task._id} id={`task_${task._id}`} style={{ border: '2px inset #cecfd1',color:'black',fontWeight:'600 ' }}>
-            <td  className='title-class border-class'>
-              {task.title}
-            </td>
-            <td  className={'border-class'} >
-              {task.importance}
-            </td>
-            <td  className={'border-class'}>
-              <span id={`status_${task._id}`}  className={ task.status === "running" ? "running-status": task.status === "done" ? "running-done" : task.status === "failed" ? "running-failed": ""} >{task.status}</span>
-            </td>
-            <td  className={'border-class'}>
-              <span id={`tries_${task._id}`}>{task.triesCount}</span>
-            </td>
-            <td className={'border-class'} style={{ height:'4.5vh' }}>
-            {!hiddenButtons.has(task._id!) && (<button id={`btn_${task._id}`} onClick={() => activateTask(task._id!, task.status)}  className={ task.status === "done" ? "status-done":'status-failed'}>
-              {task.triesCount ? (task.status==='failed'? 'Retry' :'Delete'): "Start "}
-            </button>)}
+    const isOpen = useCallback((id?: string) => !!id && openIds.includes(id), [openIds]);
+    const allowMultiple = false
+    const toggle = useCallback((id: string) => {
+          setOpenIds((prev: string[]) => {
+            const open = prev.includes(id);
+            if (allowMultiple) return open ? prev.filter(x => x !== id) : [...prev, id];
+            return open ? [] : [id];
+          });
+        }, [allowMultiple]);
 
-            </td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
 
-    </div>
-  );
-}
+    // useEffect(() => {
+    //   // side-effect reacts to state changes
+    //   (async () => {
+    //     await apiService.filterTasks(selectedImportances);
+    //   })();
+    // }, [selectedImportances]);
+
+
+    const toggleImportances =  (tag: number)=>{
+      setSelectedImportances((prev)=>
+        prev.includes(tag) ? prev.filter(t => t !== tag) : [...prev, tag]
+      )
+    }
+
+    //     useEffect(() => {
+    //   // side-effect reacts to state changes
+    //   (async () => {
+    //     await apiService.filterTasks(selectedImportances);
+    //   })();
+    // }, [setSelectedStatuses]);
+
+    const toggleFreeText = (txt: string)=>{
+      setSelectedFreeText(txt)
+    }
+
+    const statuses = ['New', 'Done', 'failed']  
+    const toggleStatuses = (tag: string)=>{
+      setSelectedStatuses((prev)=>
+        prev.includes(tag) ? prev.filter(t => t !== tag) : [...prev, tag]
+    )}
+    
+    useEffect(() => {
+  const ac = new AbortController();
+  (async () => {
+    const filters = {
+      importances: selectedImportances,
+      statuses: selectedStatuses,
+      freeText: debouncedFreeText,
+    };
+    const ans = await apiService.filterTasks(filters, { signal: ac.signal });
+    console.log('ans===================filterTasks================>',ans);
+    setTaskItems(ans)
+  })();
+  return () => ac.abort();
+}, [selectedImportances, selectedStatuses, debouncedFreeText]);
+    
+const handleNewTaskDescription = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+  setNewTaskDescription(e.target.value);
+};
+const handleNewTaskDescription2 = (value: string) => {
+  setNewTaskDescription(value);
+};
+
 
 function changeStatus(status: string, task_id: string) {
   setTaskItems(prev =>  prev.map(t => String(t._id) === String(task_id) ? { ...t, status } : t )
   );
 }
 
-// function changeStatus(status:string,task_id: string){
-//   setTaskItems((prevTasks) => {
-//     if (!prevTasks) return null;
-//     return prevTasks.map((task) => {
-//       if (task._id === task_id) {
-//         return { ...task, status: status };
-//       } 
-//       return task;
-//     });
-//   });
-// }
 
-
-function activateTask(task_id: string,status: string) {
+const  activateTask = async(task_id: string,status: string)=> {
   console.log('status=====================================>',status);
   
   if(status=='new'||status=='failed'){
-      setIsActivateTask(true)
-  hideButton(task_id);
-  changeStatus('running',task_id)
-  console.log('task_id:',task_id);
-    fetch('http://localhost:3001/api/task/1234/start/', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({task_id}),
-    })
-      .then((response) => {
-        if (!response.ok) {
-          throw new Error(`HTTP error! Status: ${response.status}`);
-        }
-        return response.json();
-      })
-      .then((updatedTask: Task) => {
-        console.log('updatedTaskTask created:', updatedTask);
-        handleTaskUpdate (updatedTask)  // to render the new Task
-        showButton(updatedTask._id!)
-      })
-      .catch((error) => {
-        console.error('Error creating task:', error);
-      });
+    setIsActivateTask(true)
+    hideButton(task_id);
+    changeStatus('running',task_id)
+    console.log('task_id:',task_id);
+    const data = {task_id}
+    const updatedTask = await apiService.activateTask(data)
+    console.log('updatedTaskTask created:', updatedTask);
+    handleTaskUpdate (updatedTask)  // to render the new Task
+    showButton(updatedTask._id!)
   }else if(status=='done'){
-
       console.log('status========================>Delete');
       setIsActivateTask(true)
       hideButton(task_id);
@@ -201,21 +225,6 @@ function activateTask(task_id: string,status: string) {
           body: JSON.stringify({task_id}),
         })
           .then((response) => {
-          // console.log('response=== response.json();=============>',response.json())
-            // response.acknowledged?   setTaskItems(prevTasks => {
-            //     return prevTasks.filter(task=>{
-            //         return task._id !== task_id
-            //     }
-
-            // })
-
-      //             return prevTasks.map((t) => {
-      // return t._id === updatedTask._id ? updatedTask : t;
-    //});
-           // handleTaskUpdate (updatedTask) 
-       //     if (!response.ok) {
-       //       throw new Error(`HTTP error! Status: ${response.status}`);
-       //     }
             return response.json();
           })
           .then((data) => {
@@ -227,26 +236,12 @@ function activateTask(task_id: string,status: string) {
                 })
               })
             }
-         //   handleTaskUpdate (updatedTask)  // to data the new Task
-        //    showButton(updatedTask._id!)
         })
           .catch((error) => {
             console.error('Error creating task:', error);
           });
-
-
-
-
-
-
-
-
-
   }
-
 }
-
-
 
 // render the new Task
 function handleTaskUpdate(updatedTask: Task) {
@@ -262,55 +257,33 @@ function handleTaskUpdate(updatedTask: Task) {
 }
 
 
-// function createTask(task: Task) {
-//   console.log('the renderTask:', task);
-//   return (
-//   <>
-//       <td style={{ border: '1px solid black', padding: '8px' }}>
-//         {task.title}
-//       </td>
-//       <td style={{ border: '1px solid black', padding: '8px' }}>
-//         {task.importance}
-//       </td>
-//       <td style={{ border: '1px solid black', padding: '8px' }}>
-//         <span id={`status_${task._id}`}>{task.status}</span>
-//       </td>
-//       <td style={{ border: '1px solid black', padding: '8px' }}>
-//         <span id={`tries_${task._id}`}>{task.triesCount}</span>
-//       </td>
-//       <td style={{ border: '1px solid black', padding: '3px' }}>
-//       <button id={`btn_${task._id}`} onClick={() => activateTask(task._id)}>
-//         {task.triesCount ? "retry " : "start "}task
-//       </button>
-//       </td>
-//   </>
-//   )
+
+// function renderTaskList() {
+//   // If `taskItems` is null or empty, return a message
+//   // if (!taskItems || taskItems.length === 0) {
+//   //   return <div>No tasks available.</div>;
+//   // }
+//   // Otherwise, render the MyTaskRender component
+//   return <MyTaskRender tasks={taskItems}  />;
 // }
 
-
-function renderTaskList() {
-  // If `taskItems` is null or empty, return a message
-  if (!taskItems || taskItems.length === 0) {
-    return <div>No tasks available.</div>;
-  }
-  // Otherwise, render the MyTaskRender component
-  return <MyTaskRender tasks={taskItems}  />;
-}
-
 async function onCreateNewTask(){
-  console.log('onCreateNewTask:',newTaskTitle, newTaskImportance);
+  //console.log('onCreateNewTask - newTaskImportance:', +newTaskImportance);
+  console.log('onCreateNewTask - newTaskDescription:', newTaskDescription);
   const newTask:Task = {
     title: newTaskTitle,
     status: 'new',
-    description: 'New task',
-    importance: newTaskImportance,
+    description: newTaskDescription,
+    importance: +newTaskImportance,
     createdAt: Date.now(),
     lastTriedAt:null,
     triesCount: 0,
     doneAt:null,
     errors: []
   }
-  const ans = await serviceApiService.createTask(newTask)
+  console.log('onCreateNewTask - newTask=================================>',newTask);
+  
+  const ans = await apiService.createTask(newTask)
   console.log('onCreateNewTask====>:',ans);
   setTaskItems(prevTasks => [ans, ...prevTasks]);
   //<================================================================================================================================
@@ -341,10 +314,63 @@ async function onCreateNewTask(){
             {!isNewTask?<button style={{ backgroundColor: '#54b354' }} onClick={createNewTask}> Create New Task</button>:<button style={{ backgroundColor: '#54b354' }} onClick={cancelNewTask}>Cancel</button>}
             <button style={{backgroundColor:'#f9c403'}}>Stop Task Worker</button>
           </div>
-          <div style={{display:'flex',color:'black'}}>
-            Fillers: Importance | Fillers by text | Status
+          <div  className="filters-container" style={{ color:'black'}}>
+            <div  className="filters">Filters: 
+              <span className="filter"> Importance
+                  {importances.map((tag, idx)=>(
+                <label>
+                  <input 
+                    key ={idx}
+                    style={{ colorScheme: "light" }}
+                    type="checkbox"
+                    checked ={selectedImportances.includes(tag)}
+                    onChange={()=>toggleImportances(tag)}
+                    />
+                {tag}
+                </label>
+                  )
+                )}
+              </span>|
+              <span className="filter">
+                <label>Filter by text    </label>
+                <input type="text" className="filte-free-text" style={{ colorScheme: "light" }}  onChange={(e) => toggleFreeText(e.target.value)} placeholder='search for a title'/>
+              </span> | 
+                <span className="filter">
+                <label>Status </label>
+                  {statuses.map((tag)=>(
+                  <label>
+                    <input 
+                      style={{ colorScheme: "light" }}
+                      type="checkbox"
+                      checked ={selectedStatuses.includes(tag)}
+                      onChange={()=>toggleStatuses(tag)}
+                      />
+                  {tag}
+                </label>
+                  )
+                )}
+                </span>
+            </div>
           </div>
-        {renderTaskList()}
+        {<MyTaskRender
+          tasks={taskItems}
+          isNewTask={isNewTask}
+          newTaskTitle={newTaskTitle}
+          newTaskDescription={newTaskDescription}
+          newTaskImportance={newTaskImportance}
+          inputRef={inputRef}
+          textAreaRef={textAreaRef}
+          importancetRef={importancetRef}
+          handleNewTaskTitle={handleNewTaskTitle}
+          handleNewTaskDescription={handleNewTaskDescription}
+          handleNewTaskImportance={handleNewTaskImportance}
+          onCreateNewTask={onCreateNewTask}
+          hiddenButtons={hiddenButtons}
+          isOpen={isOpen}
+          toggle={toggle}
+          totalCols={totalCols}
+          onActivateTask={activateTask}   // ← מעבירים את הפונקציה מה-App
+        />}
         </div>
         <p>
           Edit <code>src/App.tsx</code> and save to test HMR

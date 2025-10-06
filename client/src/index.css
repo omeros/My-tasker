@@ -46,6 +46,7 @@ button {
   font-family: inherit;
   cursor: pointer;
   transition: border-color 0.25s;
+  background-color:inherit;
 }
 button:hover {
   border-color: #646cff;
@@ -81,17 +82,46 @@ button:focus-visible {
 
 .title-class{
   text-align: start;
+  width: 100%;
+}
+.open-row{
+  font-weight: bold;
 }
 .border-class{
-  border: 2px inset #cecfd1;
+  border: 2px solid #e3e5e8;
   padding: 1vw;
+  color: black;
+}
+.description{
+  font-weight: 400;
+}
+.filters{
+  color:'black';
+  padding: 0.5vh;
+  display: flex;
+  justify-content: space-around;
+  gap: "12px";
+  flex-wrap: "wrap";
+}
+.filters-container{
+  padding-top: 1vh;
+  font-weight: bold;
+  color:'black' !important;
+}
+.filter{
+  padding-left: 0.1vw;
+  padding-right: 0.6vw;
+  font-weight: bold;
+}
+.double-row{
+  background-color: #ffffff;
 }
 .th-class{
-  border: 2px inset #cecfd1;
+  border: 2px solid #cecfd1;
   padding: '1vw';
   text-align:'start';
   /* color: #1a1a1a; */
-  color: black!important;
+  color: white!important;
 }
 .td-class{
   color: black!important;
@@ -108,10 +138,17 @@ input{
   /* padding: 0.1vw 0.6vw; */
   color: black;
 }
+.filte-free-text{
+  padding: 0.3vw 0.4vw;
+  font-size: medium;
+}
 
 .input-first-new-task{
  width: 23vw;
  padding: 0.2vw 0.6vw; 
+ background-color: #fff;
+ color: #213547;
+ font-size: large;
 }
 .input-second-new-task{
   padding: 0.1vw 0.3vw; 

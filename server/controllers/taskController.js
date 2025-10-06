@@ -5,19 +5,35 @@ class TaskController{
   constructor(){
     this.taskService = new TaskService ()
   }
+
+
+  async filterTasks(req,res){
+    console.log('filterTasks=====>',  req.body);
+    const  { importances, statuses, freeText} = req.body
+    const filters = { importances, statuses, freeText} 
+    const ans =  await this.taskService.filterTasks(filters)
+    console.log('TaskController - filterTasks:',ans);
+    
+    res.send(ans)
+  }
+
+
+
   async getTasks(req,res){
     console.log('getTasks');
     const ans =  await this.taskService.getTasks()
     res.send(ans)
   }
+  
   async createTask(req, res){  
-    console.log('createTask:',req.body);
-    const task = req.body
+    console.log('TaskController - createTask:',req.body);
+    let task = req.body
     const ans = await this.taskService.createTask(task)
     console.log('coming back from the db after createTask:',ans);
     
     res.send(ans)
   }
+
   async readTask(req, res){
     console.log('readTask');
     const taskId = req.params.taskId;
@@ -25,14 +41,15 @@ class TaskController{
     console.log('readTask:',ans);
     res.send(ans)
   }
+
   async updateTask(req, res){
     console.log('updateTask');
     const {task_id, updates} = req.body
     console.log('task_id, updates',task_id, updates);
-    
     const ans = await this.taskService.updateTask(task_id, updates)
     res.send(ans)
   }
+
   async deleteTask(req, res){
     console.log('deleteTask');
     const task_id = req.body.task_id
@@ -42,6 +59,7 @@ class TaskController{
   
     res.send(ans)
   }
+
   async  performTask(req, res) {
     const task_id = req.body.task_id
       console.log('task_id:',task_id);
@@ -52,6 +70,7 @@ class TaskController{
       
       res.send(ans)
   }
+
   async  runWorker() { 
     // The isWorkerOn is toggled by the button: "Start/Stop Task Worker" 
     if (!isWorkerOn) return
